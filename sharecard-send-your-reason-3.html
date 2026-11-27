@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShareCard: Send your reason</title>
+<meta name="description" content="Share a song with one line of why, a start time, and one ask.">
+<meta property="og:title" content="ShareCard: don't just send your song. Send your reason.">
+<meta property="og:description" content="Share a song with one line of why, a start time, and one ask.">
+<meta property="og:image" content="/api/og?kind=none">
+<style>
+:root{--bg:#14121a;--panel:#1f1c28;--ink:#f3f0fa;--muted:#a9a3b8;--accent:#ff8a5c;--line:#34303f}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{position:sticky;top:0;background:#14121aee;border-bottom:1px solid var(--line);z-index:5}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px}
+h1{font-size:1.25rem;margin:0}h1 span{color:var(--accent)}h2{font-size:1.1rem;margin-top:24px}
+.tag,.muted{color:var(--muted);font-size:.85rem}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+nav button{background:none;border:1px solid var(--line);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+nav button[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#1a1020;font-weight:600}
+section{display:none}section.on{display:block}
+label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+input[type=color]{padding:2px;height:44px}input[type=checkbox]{width:auto}textarea{min-height:60px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{display:inline-block;background:var(--accent);color:#1a1020;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;text-decoration:none;margin:4px 4px 0 0}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.small{padding:6px 10px;font-size:.85rem}
+.btn.big{font-size:1.05rem;padding:14px 18px;width:100%;text-align:center}
+.card{color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.card .muted{color:var(--muted)}.card .cover{width:96px;height:96px;border-radius:12px;float:right;margin:0 0 8px 12px;object-fit:cover}
+.card .why{background:var(--panel);border-radius:12px;padding:10px 12px}.card audio{width:100%}.open{clear:both;margin-top:8px}
+.card details summary{cursor:pointer;color:var(--muted);margin-top:10px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.sw{height:64px;border-radius:12px;border:1px solid var(--line);cursor:pointer;display:flex;align-items:flex-end;padding:6px 8px;font:600 .8rem system-ui}
+.sw[aria-checked=true]{outline:3px solid var(--accent);outline-offset:2px}.sw:disabled{opacity:.35;cursor:not-allowed}
+.replies{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.replies button{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.replies button[aria-pressed=true]{border-color:var(--accent);background:#3a2830}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--panel)}
+.pill{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:#2d2938;color:var(--muted);margin:2px 4px 2px 0}.pill.ok{background:#1f3a2e;color:#7cc8a4}
+.results button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(92vw,520px);z-index:10}
+.toast{background:#2b2536;border:1px solid var(--accent);padding:12px;border-radius:12px;margin-top:8px}
+.linkbox{word-break:break-all;font-size:.8rem;background:#0e0c13;padding:8px;border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:1.4rem;color:var(--accent)}
+.chat{background:#fff;border-radius:16px;padding:14px}
+.bubble{max-width:360px;margin-left:auto;border-radius:18px;overflow:hidden;background:#e9e9eb;color:#000}
+.bubble img{width:100%;aspect-ratio:1200/630;display:block;background:#ccc;object-fit:cover}
+.bubble .bt{padding:8px 12px;font-size:.85rem}.bubble .bt span{display:block;color:#6b6b70}
+#ogNote{color:#555;font-size:.85rem;margin:8px 0 0}#ogNote a{color:#c2410c}
+code{background:#0e0c13;padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Share<span>Card</span></h1>
+  <p class="tag">Don't just send your song. Send your reason.</p>
+  <nav aria-label="Main">
+    <button data-view="compose">Compose</button><button data-view="inbox">Received</button>
+    <button data-view="sent">Sent</button><button data-view="settings">Settings</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="v-compose">
+  <h2>Send a song, and why</h2>
+  <div id="onboard" class="item" hidden>
+    <b>Welcome!</b> ShareCard adds one line of <i>why</i>, a start time, and one ask to any song. It shows up in your chat as a card, and opens in your friend's own music app.
+    <label for="ob-name">What should friends see as your name?</label>
+    <div class="row"><input id="ob-name" placeholder="e.g. Maya"><button class="btn" id="ob-save">Start</button></div>
+  </div>
+  <label for="q">Find the song (title + artist)</label>
+  <div class="row"><input id="q" placeholder="Sunday Candy Donnie Trumpet"><button class="btn small" id="find">Find</button></div>
+  <div class="results" id="results" aria-live="polite"></div>
+  <div class="row">
+    <div><label for="title">Title</label><input id="title"></div>
+    <div><label for="artist">Artist</label><input id="artist"></div>
+  </div>
+  <label for="src">Or paste the link you'd normally send (Spotify, Apple Music, YouTube, TIDAL…)</label><input id="src" placeholder="https://open.spotify.com/track/…">
+  <p class="muted" id="artNote" aria-live="polite"></p>
+  <label for="to">For (optional)</label><input id="to" placeholder="Jordan">
+  <label for="context">Moment (optional)</label><input id="context" placeholder="for your rainy-day commute">
+  <div class="row">
+    <div><label for="start">Start at (m:ss)</label><input id="start" placeholder="2:14"></div>
+    <div><label for="startLabel">What happens there</label><input id="startLabel" placeholder="the key change"></div>
+    <div><label for="dur">Length (m:ss)</label><input id="dur" placeholder="3:41"></div>
+  </div>
+  <label for="why">Why (one line) <span id="whyCount" class="muted">0/140</span></label>
+  <textarea id="why" maxlength="140" placeholder="Reminds me of that road trip to Asheville. The bridge is the whole reason I'm sending it."></textarea>
+  <label for="askSel">One ask</label>
+  <select id="askSel">
+    <option>tell me if the bridge gets you too</option><option>tell me what it reminds you of</option>
+    <option>see me through this, just listen</option><option>just enjoy it, no reply needed</option>
+    <option value="__custom">Write my own…</option>
+  </select>
+  <input id="askCustom" placeholder="Your ask" hidden style="margin-top:6px">
+
+  <h2>Card background</h2>
+  <p class="muted">This is the box your friend sees in the text thread.</p>
+  <div class="swatches" id="swatches" role="radiogroup" aria-label="Card background"></div>
+  <div id="customBg" hidden>
+    <div class="row">
+      <div><label for="c1">Color 1</label><input type="color" id="c1" value="#ff8a5c"></div>
+      <div><label for="c2">Color 2</label><input type="color" id="c2" value="#7a4cff"></div>
+      <div><label for="ang">Direction</label><select id="ang"></select></div>
+    </div>
+    <label><input type="checkbox" id="solid"> Solid color (Color 1 only)</label>
+  </div>
+  <p class="muted" id="bgNote" aria-live="polite"></p>
+
+  <h2>Card preview</h2>
+  <div id="preview"></div>
+
+  <h2>How it looks in the text thread</h2>
+  <div class="chat">
+    <div class="bubble">
+      <img id="ogPrev" alt="Preview of the card your friend will see in their chat">
+      <div class="bt"><b id="ogT"></b><span id="ogD"></span><span id="ogHost"></span></div>
+    </div>
+    <p id="ogNote" aria-live="polite"></p>
+  </div>
+
+  <button class="btn" id="send">Send ShareCard</button>
+  <div id="sendOut"></div>
+</section>
+
+<section id="v-card" aria-live="polite"></section>
+<section id="v-inbox"><h2>Received</h2><div id="inboxList"></div></section>
+<section id="v-sent">
+  <h2>Sent</h2><div class="stats" id="stats"></div>
+  <p class="muted">Success = a reply with real words within about 2 days, and you keep sharing.</p>
+  <div id="sentList"></div>
+</section>
+<section id="v-settings">
+  <h2>Settings</h2>
+  <label for="s-name">Your name</label><input id="s-name">
+  <label for="s-plat">Where you listen (songs friends send you open here)</label>
+  <select id="s-plat"></select>
+  <p class="muted">Phones don't let websites see which apps you have installed, so ShareCard remembers the app you pick.</p>
+  <label><input type="checkbox" id="s-nudge"> Allow one follow-up nudge (24h after you play a song but don't reply)</label>
+  <p class="muted">"Played" only means you tapped Play or the preview on a card. It's used only to time that single nudge and stays on your device.</p>
+  <button class="btn ghost small" id="s-notif">Enable device notifications</button>
+  <h2>Blocked senders</h2><div id="blockedList" class="muted"></div>
+  <h2>Reports</h2><div id="reportList" class="muted"></div>
+  <h2>Demo tools</h2>
+  <p class="muted">Simulate time passing to see the nudge and "later" ping fire exactly once.</p>
+  <button class="btn ghost small" id="skip">Skip ahead 24 hours</button>
+  <button class="btn ghost small" id="resetClock">Reset clock</button>
+  <button class="btn ghost small" id="wipe">Erase all ShareCard data</button>
+  <p class="muted" id="clock"></p>
+</section>
+</main>
+<div id="toasts" aria-live="assertive"></div>
+
+<script>
+/* ===== Themes: keep in sync with lib/themes.js ===== */
+const THEMES={midnight:{name:'Midnight',c1:'#14121a',c2:'#2a2236'},sunset:{name:'Sunset',c1:'#ff8a5c',c2:'#7a4cff'},
+  rainy:{name:'Rainy day',c1:'#2f3e4e',c2:'#7f97ad'},forest:{name:'Forest',c1:'#12291f',c2:'#3f8a66'},
+  ocean:{name:'Ocean',c1:'#0b3d91',c2:'#1f9e93'},peach:{name:'Peach',c1:'#ffd6c2',c2:'#ffb3c7'},
+  paper:{name:'Paper',c1:'#f6f1e7',c2:'#e8dcc6'},gold:{name:'Golden hour',c1:'#f7b733',c2:'#fc4a1a'}};
+const ANGLES={135:'Diagonal ↘',90:'Left → right',180:'Top → bottom',225:'Diagonal ↙'};
+const HEX=/^#[0-9a-f]{6}$/i;
+const ART_HOSTS=/(^|\.)(mzstatic\.com|scdn\.co|spotifycdn\.com|ytimg\.com)$/i;
+const safeArt=u=>{try{const x=new URL(u);return x.protocol==='https:'&&ART_HOSTS.test(x.hostname)&&!/["'()<>\s\\]/.test(x.href)?x.href:''}catch{return ''}};
+function cleanBg(b){
+  b=b&&typeof b==='object'?b:{};
+  const k=THEMES[b.k]||b.k==='custom'||b.k==='art'?b.k:'midnight',base=THEMES[k]||THEMES.midnight,cu=k==='custom';
+  return{k,c1:cu&&HEX.test(b.c1)?b.c1.toLowerCase():base.c1,c2:cu&&HEX.test(b.c2)?b.c2.toLowerCase():base.c2,
+    a:ANGLES[+b.a]?+b.a:135,s:cu&&b.s==='s'?'s':'g'};
+}
+const lum=hex=>{const n=parseInt(hex.slice(1),16);const[r,g,b]=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+function palette(bgIn,art){
+  const bg=cleanBg(bgIn),photo=bg.k==='art'?safeArt(art):'';
+  const stops=(bg.s==='s'?[bg.c1]:[bg.c1,bg.c2]).map(lum);
+  const wMin=Math.min(...stops.map(L=>contrast(1,L))),dMin=Math.min(...stops.map(L=>contrast(lum('#16121f'),L)));
+  const dark=!photo&&dMin>wMin,best=photo?7:Math.max(wMin,dMin);
+  const scrim=photo?'rgba(0,0,0,0.58)':best<4.5?(dark?'rgba(255,255,255,0.38)':'rgba(0,0,0,0.38)'):null;
+  const t=dark?'22,18,31':'255,255,255';
+  return{photo,scrim,contrastOk:best>=4.5,ink:dark?'#16121f':'#ffffff',muted:`rgba(${t},0.78)`,line:`rgba(${t},0.28)`,
+    panel:dark?'rgba(255,255,255,0.55)':'rgba(0,0,0,0.30)',base:bg.c1,gradient:bg.s==='s'?null:`linear-gradient(${bg.a}deg, ${bg.c1}, ${bg.c2})`};
+}
+function bgCss(b,art){const p=palette(b,art),L=[];if(p.scrim)L.push(`linear-gradient(${p.scrim}, ${p.scrim})`);
+  if(p.photo)L.push(`url("${p.photo}") center / cover`);else if(p.gradient)L.push(p.gradient);L.push(p.base);return L.join(', ')}
+
+/* ===== Streaming services: keep in sync with lib/platforms.js ===== */
+const PLATFORMS=[
+  {k:'spotify',name:'Spotify',hosts:['open.spotify.com'],search:q=>`https://open.spotify.com/search/${q}`},
+  {k:'appleMusic',name:'Apple Music',hosts:['music.apple.com','geo.music.apple.com'],search:q=>`https://music.apple.com/us/search?term=${q}`},
+  {k:'youtubeMusic',name:'YouTube Music',hosts:['music.youtube.com'],search:q=>`https://music.youtube.com/search?q=${q}`},
+  {k:'youtube',name:'YouTube',hosts:['www.youtube.com','youtube.com','m.youtube.com','youtu.be'],search:q=>`https://www.youtube.com/results?search_query=${q}`},
+  {k:'amazonMusic',name:'Amazon Music',hosts:['music.amazon.com'],search:q=>`https://music.amazon.com/search/${q}`},
+  {k:'tidal',name:'TIDAL',hosts:['tidal.com','listen.tidal.com'],search:q=>`https://tidal.com/search?q=${q}`},
+  {k:'deezer',name:'Deezer',hosts:['www.deezer.com','deezer.com'],search:q=>`https://www.deezer.com/search/${q}`},
+  {k:'soundcloud',name:'SoundCloud',hosts:['soundcloud.com','on.soundcloud.com'],search:q=>`https://soundcloud.com/search?q=${q}`},
+  {k:'pandora',name:'Pandora',hosts:['www.pandora.com','pandora.com'],search:q=>`https://www.pandora.com/search/${q}/all`},
+];
+const PNAME=Object.fromEntries(PLATFORMS.map(p=>[p.k,p.name]));
+const SONGLINK_HOSTS=['song.link','odesli.co','album.link'];
+const platformOf=u=>{try{const h=new URL(u).hostname.toLowerCase();return PLATFORMS.find(p=>p.hosts.includes(h))?.k||''}catch{return ''}};
+function cleanLinks(l){
+  const out={};if(!l||typeof l!=='object')return out;
+  const ok=(v,hosts)=>{try{const x=new URL(v);return x.protocol==='https:'&&hosts.includes(x.hostname.toLowerCase())&&!/["'<>\s\\]/.test(x.href)?x.href.slice(0,500):''}catch{return ''}};
+  for(const p of PLATFORMS){const v=ok(l[p.k],p.hosts);if(v)out[p.k]=v}
+  const s=ok(l.songlink,SONGLINK_HOSTS);if(s)out.songlink=s;
+  return out;
+}
+// Exact song link on each service when known, otherwise a search inside that service
+function songLinks(c){
+  const exact=cleanLinks(c.links),q=encodeURIComponent(`${c.title||''} ${c.artist||''}`.trim());
+  const ps=platformOf(c.src);if(ps&&!exact[ps])Object.assign(exact,cleanLinks({[ps]:c.src}));
+  if(!exact.appleMusic)Object.assign(exact,cleanLinks({appleMusic:c.apple}));
+  const L={};
+  for(const p of PLATFORMS){
+    let url=exact[p.k]||p.search(q);
+    if(exact[p.k]&&c.start&&(p.k==='youtube'||p.k==='youtubeMusic'))url+=(url.includes('?')?'&':'?')+'t='+c.start;
+    L[p.k]={url,exact:!!exact[p.k]};
+  }
+  return{L,songlink:exact.songlink||''};
+}
+// First-visit guess: exact matches first, then the services most common on this kind of phone
+const UA=navigator.userAgent,DEVICE=/iPhone|iPad|iPod|Macintosh/.test(UA)?'apple':/Android/.test(UA)?'android':'other';
+const HINT={apple:['appleMusic','spotify'],android:['spotify','youtubeMusic'],other:['spotify','appleMusic']}[DEVICE];
+const rank=k=>{const i=HINT.indexOf(k);return i<0?9:i};
+const ordered=L=>PLATFORMS.map(p=>p.k).sort((a,b)=>(L[b].exact-L[a].exact)||(rank(a)-rank(b)));
+
+/* ===== Utilities ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const DAY=864e5,ORIGIN=location.origin,SERVER=/^https?:$/.test(location.protocol);
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('sc_'+k));return v??d}catch{return d}},set(k,v){localStorage.setItem('sc_'+k,JSON.stringify(v))}};
+const now=()=>Date.now()+store.get('offset',0);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))))};
+const mmss=s=>s==null||isNaN(s)?'':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const parseT=t=>{if(!t)return null;const p=String(t).split(':').map(Number);if(p.some(isNaN))return null;return p.length===2?p[0]*60+p[1]:p[0]};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const settings=()=>({name:'',platform:'',nudges:true,...store.get('settings',{})});
+const pref=()=>{let p=settings().platform;p={apple:'appleMusic',youtube:'youtubeMusic'}[p]||p;return PNAME[p]?p:''};
+const me=()=>{let id=store.get('myId');if(!id){id=uid();store.set('myId',id)}return id};
+const cardTitle=c=>`${c.from} sent you “${c.title}”${c.start!=null?` · start at ${mmss(c.start)}`:''}`;
+const slim=c=>{const s={...c};delete s.links;if(s.tid){delete s.art;delete s.preview;delete s.apple}return s}; // server re-finds these
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),7000)}
+function notify(m){toast('🔔 '+m);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('ShareCard',{body:m})}catch{}}}
+
+/* ===== Links that render as a box in chat ===== */
+const expected=new Map();
+async function makeLink(kind,data){
+  const path=kind==='card'?'c':'r';let url='';
+  if(SERVER){
+    try{const res=await fetch('/api/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,data})});
+      if(res.ok){const{id}=await res.json();url=`${ORIGIN}/${path}/${id}`}}catch{}
+  }
+  if(!url)url=`${SERVER?ORIGIN:'https://yourapp.vercel.app'}/${path}?d=${enc(slim(data))}`;
+  expected.set(url,cleanBg(data.bg));
+  return url;
+}
+function serverUrls(url){
+  const u=new URL(url),kind=u.pathname.startsWith('/r')?'r':'c',id=u.pathname.split('/')[2],d=u.searchParams.get('d');
+  return id?{image:`/og/${kind}/${id}.png`,debug:`/api/og?kind=${kind}&id=${id}&debug=1`}
+           :{image:`/api/og?kind=${kind}&d=${d}`,debug:`/api/og?kind=${kind}&d=${d}&debug=1`};
+}
+const bgName=b=>b.k==='custom'?`Custom (${b.c1}${b.s==='s'?'':' → '+b.c2})`:b.k==='art'?'Album art':(THEMES[b.k]?.name||b.k);
+const sameBg=(a,b)=>a.k===b.k&&(a.k!=='custom'||(a.c1===b.c1&&a.s===b.s&&(a.s==='s'||(a.c2===b.c2&&a.a===b.a))));
+const warn=m=>`<p class="item" style="border-color:#f59e0b">⚠ ${m}</p>`;
+
+async function shareOut(url,out,isCard){
+  const want=expected.get(url);let status='',imgHtml='';
+  out.innerHTML='<p class="muted">Getting your card ready for the chat…</p>';
+  if(!SERVER){
+    status=warn("You're running ShareCard from a file on your computer. Links only turn into chat cards when the app is opened from your deployed site (https://…vercel.app).");
+  }else{
+    const {image,debug}=serverUrls(url);
+    try{
+      const info=await (await fetch(debug,{cache:'no-store'})).json();
+      const got=cleanBg(info.obj?.bg),art=info.art||{};
+      if(!info.found) status=warn("The server couldn't find this card. Check that Upstash is connected, then try again.");
+      else if(want&&!sameBg(got,want)) status=warn(`You picked <b>${esc(bgName(want))}</b>, but the server received <b>${esc(bgName(got))}</b>. Replace <code>lib/shared.js</code> and redeploy.`);
+      else{
+        status=`<p class="pill ok">✓ Background: ${esc(bgName(got))}</p> `;
+        status+=art.cover?`<p class="pill ok">✓ Album art included</p> `
+          :warn("No album art could be found, so the card shows a placeholder. Use <b>Find</b> to pick the exact song, or paste its Spotify or Apple Music link.");
+        if(isCard){
+          const n=Object.keys(cleanLinks(info.obj?.links)).filter(k=>k!=='songlink').length;
+          status+=n?`<p class="pill ok">✓ Opens in your friend's app: exact song on ${n} services</p>`
+            :warn("The exact song wasn't matched on other services yet, so your friend's app will open a search for it. Use <b>Find</b> or paste the song's link for an exact match.");
+        }
+        if(got.k==='art'&&!art.artBg)status+=warn("The full album-art background was too large for WhatsApp, so a Midnight background is used behind the cover. The cover still shows.");
+        if(art.bytes>300000)status+=warn(`This image is ${Math.round(art.bytes/1000)} KB. WhatsApp may skip images over about 300 KB. iMessage will still show it.`);
+      }
+    }catch{status=warn("Couldn't reach the server to check the card.")}
+    try{await fetch(image)}catch{}
+    imgHtml=`<div class="chat" style="margin-top:8px"><div class="bubble"><img src="${esc(image)}" alt="The card your friend will see"><div class="bt"><span>${esc(location.host)}</span></div></div></div>
+      <p class="muted">This is the exact image your friend will see.</p>`;
+  }
+  out.innerHTML=`${status}${imgHtml}
+    <p class="muted">Send this link <b>on its own</b> (no other text in the message):</p>
+    <div class="linkbox">${esc(url)}</div>
+    <button class="btn" data-share>Send to chat</button><button class="btn ghost small" data-copy>Copy link</button>`;
+  const copy=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it into your chat by itself.')}catch{}};
+  out.querySelector('[data-copy]').onclick=copy;
+  out.querySelector('[data-share]').onclick=async()=>{
+    if(navigator.share){try{await navigator.share({url});return}catch(e){if(e.name==='AbortError')return}}
+    copy();
+  };
+}
+
+/* ===== Views ===== */
+function show(v){
+  $$('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $$('nav button').forEach(b=>b.dataset.view===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='inbox')renderInbox();if(v==='sent'){renderSent();syncReplies()}
+  if(v==='settings')renderSettings();if(v==='compose')renderPreview();
+}
+$$('nav button').forEach(b=>b.onclick=()=>{if(SERVER)history.replaceState(null,'','/');show(b.dataset.view)});
+
+/* ===== Song lookup (Apple iTunes Search, no key) ===== */
+function itunes(term){return new Promise((res,rej)=>{
+  const cb='itcb'+Date.now(),s=document.createElement('script'),done=()=>{delete window[cb];s.remove()};
+  window[cb]=d=>{res(d.results||[]);done()};s.onerror=()=>{rej();done()};
+  s.src=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=5&callback=${cb}`;
+  document.body.appendChild(s);setTimeout(()=>rej(),8000)})}
+let picked={};
+$('#find').onclick=async()=>{
+  const q=$('#q').value.trim();if(!q)return;$('#results').innerHTML='<p class="muted">Searching…</p>';
+  try{const r=await itunes(q);
+    if(!r.length){$('#results').innerHTML='<p class="muted">No match. Type title and artist below.</p>';return}
+    $('#results').innerHTML=r.map((t,i)=>`<button data-i="${i}">${esc(t.trackName)}, ${esc(t.artistName)} <span class="muted">(${mmss(t.trackTimeMillis/1000)})</span></button>`).join('');
+    $$('#results button').forEach(b=>b.onclick=()=>{const t=r[b.dataset.i];
+      picked={tid:t.trackId,art:safeArt(t.artworkUrl100?.replace('100x100','600x600')),preview:t.previewUrl,apple:t.trackViewUrl};
+      $('#title').value=t.trackName;$('#artist').value=t.artistName;$('#dur').value=mmss(t.trackTimeMillis/1000);
+      $('#results').innerHTML='';
+      $('#artNote').textContent=picked.art?'✓ Album art found':'';
+      renderPreview();lookupSong();});
+  }catch{$('#results').innerHTML='<p class="muted">Lookup unavailable. Fill in the fields manually.</p>'}
+};
+
+/* ===== Find album art + the song on every service ===== */
+let songTimer;
+async function lookupSong(){
+  if(!SERVER)return;
+  const title=$('#title').value.trim(),artist=$('#artist').value.trim(),src=$('#src').value.trim();
+  if(!title&&!src&&!picked.tid){$('#artNote').textContent='';return}
+  $('#artNote').textContent='Finding the song on every service…';
+  try{
+    const qs=new URLSearchParams({title,artist,src,tid:picked.tid||'',apple:picked.apple||'',art:picked.art||''});
+    const r=await (await fetch('/api/art?'+qs)).json();
+    picked={...picked,...(r.art&&!picked.art?{art:safeArt(r.art)}:{}),
+      ...(r.tid&&!picked.tid?{tid:r.tid,preview:r.preview,apple:r.apple}:{}),links:cleanLinks(r.links)};
+    if(!title&&r.title)$('#title').value=r.title;
+    if(!artist&&r.artist)$('#artist').value=r.artist;
+    if(!$('#dur').value&&r.dur)$('#dur').value=mmss(r.dur);
+    const n=Object.keys(picked.links).filter(k=>k!=='songlink').length;
+    $('#artNote').textContent=[picked.art?'✓ Album art found':'No album art found yet',
+      n?`✓ Exact song found on ${n} services`:"Exact song not matched yet, so friends' apps will open a search"].join(' · ');
+    renderPreview();
+  }catch{$('#artNote').textContent=''}
+}
+['title','artist','src'].forEach(id=>$('#'+id).addEventListener('input',()=>{
+  picked={}; // a different song clears the old art and links
+  clearTimeout(songTimer);songTimer=setTimeout(lookupSong,900);
+}));
+
+/* ===== Background picker ===== */
+let bg=cleanBg(store.get('lastBg',{k:'midnight'}));
+$('#ang').innerHTML=Object.entries(ANGLES).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+if(bg.k==='custom'){$('#c1').value=bg.c1;$('#c2').value=bg.c2;$('#ang').value=bg.a;$('#solid').checked=bg.s==='s'}
+const customBg=()=>cleanBg({k:'custom',c1:$('#c1').value,c2:$('#c2').value,a:$('#ang').value,s:$('#solid').checked?'s':'g'});
+const setBg=b=>{bg=b;store.set('lastBg',b);renderPreview()};
+function renderSwatches(){
+  const opts=[...Object.entries(THEMES).map(([k,t])=>({k,name:t.name,b:{k}})),
+    {k:'art',name:'Album art',b:{k:'art'},off:!picked.art},{k:'custom',name:'Custom',b:customBg()}];
+  $('#swatches').innerHTML=opts.map(o=>`<button type="button" class="sw" role="radio" aria-checked="${bg.k===o.k}" data-k="${o.k}"
+    ${o.off?'disabled title="Find a song first"':''} style="background:${esc(bgCss(o.b,picked.art))};color:${palette(o.b,picked.art).ink}">${esc(o.name)}</button>`).join('');
+  $('#customBg').hidden=bg.k!=='custom';
+  const p=palette(bg,picked.art);
+  $('#bgNote').textContent=bg.k==='art'&&!picked.art?'Find the song above to use its album art. Until then, Midnight is used.'
+    :!p.contrastOk?'Those colors are hard to read on, so a soft shade is added behind the words.':'';
+}
+$('#swatches').onclick=e=>{const b=e.target.closest('.sw');if(!b||b.disabled)return;setBg(b.dataset.k==='custom'?customBg():cleanBg({k:b.dataset.k}))};
+['c1','c2','ang','solid'].forEach(id=>$('#'+id).addEventListener('input',()=>setBg(customBg())));
+
+/* ===== Card ===== */
+function openHTML(c,mode){
+  const {L,songlink}=songLinks(c),order=ordered(L),p=pref();
+  if(mode==='preview'){
+    const ex=order.filter(k=>L[k].exact);
+    return `<p class="muted">Opens in your friend's own app. ${ex.length?`Exact song on: ${ex.map(k=>esc(PNAME[k])).join(', ')}.`:'Exact links appear once the song is found (use Find or paste a link).'} Any other app opens a search for it.</p>`;
+  }
+  const btn=(k,cls)=>`<a class="btn ${cls} small" target="_blank" rel="noopener" href="${esc(L[k].url)}" data-plat="${k}" data-track="1"><span aria-hidden="true">▶</span> ${esc(PNAME[k])}${L[k].exact?'':' (search)'}</a>`;
+  const other=songlink?`<a class="btn ghost small" target="_blank" rel="noopener" href="${esc(songlink)}" data-track="1">All other apps</a>`:'';
+  if(p) return `<div class="open">
+    <a class="btn big" target="_blank" rel="noopener" href="${esc(L[p].url)}" data-plat="${p}" data-track="1"><span aria-hidden="true">▶</span> Play in ${esc(PNAME[p])}${L[p].exact?'':' (search)'}</a>
+    <details><summary>Not your app?</summary>${order.filter(k=>k!==p).map(k=>btn(k,'ghost')).join('')}${other}</details></div>`;
+  return `<div class="open"><p><b>Where do you listen?</b> <span class="muted">Tap your app. We'll remember it, so next time it's one tap.</span></p>
+    ${order.map((k,i)=>btn(k,i<2?'':'ghost')).join('')}${other}</div>`;
+}
+function cardHTML(c,mode='recipient'){
+  const b=cleanBg(c.bg),art=safeArt(c.art),p=palette(b,art);
+  const style=`--ink:${p.ink};--muted:${p.muted};--line:${p.line};--panel:${p.panel};background:${bgCss(b,art)}`;
+  return `<article class="card" style="${esc(style)}" aria-label="Song shared by ${esc(c.from)}">
+    ${art?`<img class="cover" src="${esc(art)}" alt="Album art for ${esc(c.title)}">`:''}
+    <p><strong>${esc(c.from||'Someone')}</strong> shared <strong>“${esc(c.title||'a song')}”</strong>${c.artist?' by '+esc(c.artist):''}${c.context?' '+esc(c.context):''}</p>
+    <p><b><span aria-hidden="true">⏱</span> ${c.dur?mmss(c.dur):'length unknown'}${c.start!=null?` · start at ${mmss(c.start)}${c.startLabel?' ('+esc(c.startLabel)+')':''}`:''}</b></p>
+    <p class="why"><b>Why:</b> “${esc(c.why)}”<br><b>I'm hoping you'll:</b> ${esc(c.ask)}</p>
+    ${c.preview?`<audio controls preload="none" src="${esc(c.preview)}" data-track="1"></audio><div class="muted">30-second preview${c.start!=null?`. For the moment ${esc(c.from)} means, skip to ${mmss(c.start)} in your app.`:''}</div>`:''}
+    ${openHTML(c,mode)}
+  </article>`;
+}
+function draft(){
+  const ask=$('#askSel').value==='__custom'?$('#askCustom').value.trim():$('#askSel').value;
+  return{id:uid(),fromId:me(),from:settings().name||'Someone',to:$('#to').value.trim(),title:$('#title').value.trim(),
+    artist:$('#artist').value.trim(),src:$('#src').value.trim(),context:$('#context').value.trim(),start:parseT($('#start').value),
+    startLabel:$('#startLabel').value.trim(),dur:parseT($('#dur').value),why:$('#why').value.trim(),ask,bg,...picked};
+}
+
+/* ===== Previews ===== */
+let ogTimer;
+function renderChat(c){
+  $('#ogT').textContent=cardTitle(c);
+  $('#ogD').textContent=`Why: “${c.why}” · I'm hoping you'll ${c.ask}`;
+  $('#ogHost').textContent=SERVER?location.host:'yourapp.vercel.app';
+  if(!SERVER){$('#ogNote').textContent="The chat image is drawn by the server. Open your deployed site (https://…vercel.app) to see it. It can't be shown from a file on your computer.";return}
+  clearTimeout(ogTimer);$('#ogNote').textContent='Updating preview…';
+  ogTimer=setTimeout(()=>{
+    const img=$('#ogPrev');
+    img.onload=()=>{$('#ogNote').textContent=''};
+    img.onerror=()=>{$('#ogNote').innerHTML=`The image server didn't respond. Open <a href="/api/og?kind=none" target="_blank">/api/og?kind=none</a>. If that page shows an error, check Vercel → Logs.`};
+    img.src='/api/og?kind=c&d='+enc(slim(c));
+  },600);
+}
+function renderPreview(){
+  $('#onboard').hidden=!!settings().name;
+  $('#whyCount').textContent=$('#why').value.length+'/140';
+  $('#askCustom').hidden=$('#askSel').value!=='__custom';
+  renderSwatches();
+  const d=draft(),shown={...d,why:d.why||'(your one line of why)',title:d.title||'(song title)'};
+  $('#preview').innerHTML=cardHTML(shown,'preview');
+  renderChat(shown);
+}
+$$('#v-compose input,#v-compose textarea,#v-compose select').forEach(e=>{
+  if(['c1','c2','ang','solid','q','ob-name'].includes(e.id))return;e.addEventListener('input',renderPreview)});
+$('#ob-save').onclick=()=>{const n=$('#ob-name').value.trim();if(!n)return;store.set('settings',{...settings(),name:n});renderPreview()};
+$('#send').onclick=async()=>{
+  const c=draft();c.at=now();
+  if(!c.title||!c.why||!c.ask){toast('Add a song title, one line of why, and one ask.');return}
+  if(!settings().name){toast('Add your name first.');$('#onboard').hidden=false;return}
+  const sent=store.get('sent',[]);sent.unshift({card:c,replies:[]});store.set('sent',sent);
+  shareOut(await makeLink('card',slim(c)),$('#sendOut'),true);
+};
+
+/* ===== Recipient ===== */
+const REPLIES=[{k:'got',e:'🔥',t:'Got me'},{k:'growing',e:'🌱',t:'Growing on me'},{k:'notforme',e:'🤷',t:'Not for me, because…'},{k:'later',e:'⏳',t:'Saving for later'}];
+const label=k=>(REPLIES.find(z=>z.k===k)?.t||'').replace(', because…','');
+const blocked=id=>store.get('blocked',[]).some(b=>b.id===id);
+const getItem=id=>store.get('inbox',[]).find(i=>i.card.id===id);
+function saveItem(it){const ib=store.get('inbox',[]),i=ib.findIndex(x=>x.card.id===it.card.id);i>=0?ib[i]=it:ib.unshift(it);store.set('inbox',ib)}
+function receive(c){
+  if(SERVER)history.replaceState(null,'','/');
+  if(blocked(c.fromId)){$('#v-card').innerHTML='<p class="muted">You blocked this sender. Unblock them in Settings to see this card.</p>';show('card');return}
+  const old=getItem(c.id);
+  if(!old)saveItem({card:c,receivedAt:now()});
+  else if(c.links&&!Object.keys(cleanLinks(old.card.links)).length){old.card.links=c.links;saveItem(old)}
+  openCard(c.id);
+}
+function openCard(id){
+  const it=getItem(id),c=it.card;
+  $('#v-card').innerHTML=`${cardHTML(c)}<h2>Reply in a tap</h2>
+    ${it.repliedAt?`<p class="pill ok">You replied: ${esc(label(it.reply.k))}${it.reply.text?', “'+esc(it.reply.text)+'”':''}</p>`:''}
+    <div class="replies" role="group" aria-label="Reply options">${REPLIES.map(r=>`<button data-k="${r.k}" aria-pressed="false"><span aria-hidden="true">${r.e}</span> ${r.t}</button>`).join('')}</div>
+    <div id="replyExtra"></div><div id="replyOut"></div>
+    <h2>Safety</h2>
+    <button class="btn ghost small" id="muteC">${it.muted?'Unmute':'Mute'} this card</button>
+    <button class="btn ghost small" id="blockS">Block ${esc(c.from)}</button>
+    <button class="btn ghost small" id="reportS">Report this share</button>`;
+  show('card');
+  $$('#v-card [data-track]').forEach(el=>el.addEventListener(el.tagName==='AUDIO'?'play':'click',()=>{const x=getItem(id);if(!x.openedAt){x.openedAt=now();saveItem(x)}}));
+  // Remember the app the receiver taps, so every future card opens there in one tap
+  $$('#v-card [data-plat]').forEach(a=>a.addEventListener('click',()=>{
+    const k=a.dataset.plat;if(pref()===k)return;
+    store.set('settings',{...settings(),platform:k});
+    toast(`Got it. Songs will open in ${PNAME[k]} from now on. Change this anytime in Settings.`);
+    setTimeout(()=>{if($('#v-card').classList.contains('on')&&!$('#replyExtra').innerHTML)openCard(id)},800);
+  }));
+  let choice=null;
+  $$('#v-card .replies button').forEach(b=>b.onclick=()=>{
+    choice=b.dataset.k;$$('#v-card .replies button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const need=choice==='notforme';
+    $('#replyExtra').innerHTML=choice==='later'
+      ?`<label for="laterAt">When will you be free to listen?</label><input type="datetime-local" id="laterAt"><p class="muted">We'll ping you once at that time, then let it go.</p><button class="btn" id="sendReply">Send</button>`
+      :`<label for="rText">${need?'Because… (required)':'Add one line (optional, but it means a lot)'}</label><input id="rText" maxlength="200" placeholder="${need?'not my genre, but I get why you love it':'that key change gave me chills'}"><button class="btn" id="sendReply">Send reply</button>`;
+    $('#sendReply').onclick=async()=>{
+      const x=getItem(id),r={cid:c.id,k:choice,from:settings().name||'Your friend',title:c.title,at:now(),bg:c.bg,art:c.art};
+      if(choice==='later'){const t=new Date($('#laterAt').value).getTime();if(!t){toast('Pick a time.');return}
+        r.laterAt=t;x.laterAt=t;x.laterPinged=false;x.nudged=true}
+      else{r.text=$('#rText').value.trim();if(need&&!r.text){toast('Add a few words about why. It helps them learn your taste.');return}x.repliedAt=now();x.reply=r}
+      saveItem(x);shareOut(await makeLink('reply',r),$('#replyOut'),false);
+    };
+  });
+  $('#muteC').onclick=()=>{const x=getItem(id);x.muted=!x.muted;saveItem(x);toast(x.muted?'Muted. No pings for this card.':'Unmuted.');openCard(id)};
+  $('#blockS').onclick=()=>{if(!confirm(`Block ${c.from}? Their cards will be hidden and never ping you.`))return;
+    const b=store.get('blocked',[]);b.push({id:c.fromId,name:c.from});store.set('blocked',b);toast('Blocked.');show('inbox')};
+  $('#reportS').onclick=()=>{const why=prompt('What is wrong with this share? (harassment, spam, explicit, other)');if(!why)return;
+    const r=store.get('reports',[]);r.push({cid:c.id,from:c.from,why,at:now()});store.set('reports',r);toast('Reported. In production this goes to the moderation queue.')};
+}
+
+/* ===== Sender gets replies ===== */
+function applyReply(r){
+  if(SERVER)history.replaceState(null,'','/');
+  const sent=store.get('sent',[]),s=sent.find(x=>x.card.id===r.cid);
+  if(!s){toast("This reply is for a card that wasn't sent from this device.");show('sent');return}
+  if(!s.replies.some(x=>x.at===r.at&&x.k===r.k))s.replies.push(r);
+  store.set('sent',sent);toast(`${r.from} replied!`);show('sent');
+}
+async function syncReplies(){
+  if(!SERVER)return;const sent=store.get('sent',[]);let changed=false;
+  await Promise.all(sent.slice(0,30).map(async s=>{try{
+    const res=await fetch('/api/store?replies='+encodeURIComponent(s.card.id));if(!res.ok)return;
+    for(const r of await res.json())if(!s.replies.some(x=>x.at===r.at&&x.k===r.k)){s.replies.push(r);changed=true}}catch{}}));
+  if(changed){store.set('sent',sent);renderSent()}
+}
+
+/* ===== Lists & settings ===== */
+function renderInbox(){
+  const ib=store.get('inbox',[]).filter(i=>!blocked(i.card.fromId));
+  $('#inboxList').innerHTML=ib.length?ib.map(i=>`<div class="item"><b>${esc(i.card.from)}</b>: “${esc(i.card.title)}”
+    <span class="pill ${i.repliedAt?'ok':''}">${i.repliedAt?'Replied':i.laterAt?'Saved for later':i.openedAt?'Played':'New'}</span>${i.muted?' <span class="pill">Muted</span>':''}
+    <div class="muted">“${esc(i.card.why)}”</div><button class="btn small" data-open="${esc(i.card.id)}">Open</button></div>`).join('')
+    :'<p class="muted">Nothing yet. When a friend sends you a ShareCard, it appears here after you open it.</p>';
+  $$('#inboxList [data-open]').forEach(b=>b.onclick=()=>openCard(b.dataset.open));
+}
+function renderSent(){
+  const s=store.get('sent',[]),real=s.filter(x=>x.replies.some(r=>r.k!=='later'));
+  const fast=s.filter(x=>x.replies.some(r=>r.k!=='later'&&r.at-x.card.at<=2*DAY)),words=s.filter(x=>x.replies.some(r=>r.text));
+  $('#stats').innerHTML=`<div><b>${s.length}</b>Sent</div><div><b>${s.length?Math.round(fast.length/s.length*100):0}%</b>Replied ≤ 2 days</div><div><b>${real.length?Math.round(words.length/real.length*100):0}%</b>Replies with words</div>`;
+  $('#sentList').innerHTML=s.length?s.map(x=>`<div class="item">“${esc(x.card.title)}”${x.card.to?' to '+esc(x.card.to):''} <span class="muted">· ${new Date(x.card.at).toLocaleDateString()} · ${esc(bgName(cleanBg(x.card.bg)))} background</span>
+    <div class="muted">Why: “${esc(x.card.why)}” · Ask: ${esc(x.card.ask)}</div>
+    ${x.replies.length?x.replies.map(r=>`<p><span class="pill ok">${esc(r.from)}: ${esc(label(r.k))}</span>${r.text?' “'+esc(r.text)+'”':''}${r.laterAt?' <span class="muted">(will listen '+new Date(r.laterAt).toLocaleString()+')</span>':''}</p>`).join(''):'<p class="muted">Waiting for a reply. They get at most one gentle nudge.</p>'}
+    <button class="btn ghost small" data-re="${esc(x.card.id)}">Copy link again</button><div></div></div>`).join('')
+    :"<p class=\"muted\">You haven't sent anything yet.</p>";
+  $$('#sentList [data-re]').forEach(b=>b.onclick=async()=>{const c=s.find(x=>x.card.id===b.dataset.re).card;shareOut(await makeLink('card',slim(c)),b.nextElementSibling,true)});
+}
+function renderSettings(){
+  const s=settings();$('#s-name').value=s.name;
+  $('#s-plat').innerHTML='<option value="">Ask me each time</option>'+PLATFORMS.map(p=>`<option value="${p.k}">${esc(p.name)}</option>`).join('');
+  $('#s-plat').value=pref();$('#s-nudge').checked=s.nudges!==false;
+  const b=store.get('blocked',[]);
+  $('#blockedList').innerHTML=b.length?b.map((x,i)=>`${esc(x.name)} <button class="btn ghost small" data-ub="${i}">Unblock</button>`).join('<br>'):'None';
+  $$('#blockedList [data-ub]').forEach(btn=>btn.onclick=()=>{b.splice(btn.dataset.ub,1);store.set('blocked',b);renderSettings()});
+  const r=store.get('reports',[]);$('#reportList').innerHTML=r.length?r.map(x=>`“${esc(x.why)}” on ${esc(x.from)}'s card`).join('<br>'):'None';
+  $('#clock').textContent='Demo clock: '+new Date(now()).toLocaleString();
+}
+['s-name','s-plat','s-nudge'].forEach(id=>$('#'+id).addEventListener('change',()=>{
+  store.set('settings',{...settings(),name:$('#s-name').value.trim(),platform:$('#s-plat').value,nudges:$('#s-nudge').checked});toast('Saved.')}));
+$('#s-notif').onclick=async()=>{if(!('Notification'in window))return toast('Notifications not supported here.');toast('Notifications: '+await Notification.requestPermission())};
+$('#skip').onclick=()=>{store.set('offset',store.get('offset',0)+DAY);tick();renderSettings()};
+$('#resetClock').onclick=()=>{store.set('offset',0);renderSettings()};
+$('#wipe').onclick=()=>{if(confirm('Erase everything?')){Object.keys(localStorage).filter(k=>k.startsWith('sc_')).forEach(k=>localStorage.removeItem(k));location.href=SERVER?'/':location.pathname}};
+
+/* ===== Nudge engine: once, then let go ===== */
+function tick(){
+  const s=settings(),ib=store.get('inbox',[]);let changed=false;
+  ib.forEach(i=>{
+    if(i.muted||blocked(i.card.fromId)||i.repliedAt)return;
+    if(s.nudges!==false&&i.openedAt&&!i.nudged&&now()-i.openedAt>=DAY){notify(`You listened to ${i.card.from}'s song yesterday. One line is enough: ${i.card.ask}?`);i.nudged=true;changed=true}
+    if(i.laterAt&&!i.laterPinged&&now()>=i.laterAt){notify(`You saved ${i.card.from}'s “${i.card.title}” for now.${i.card.start!=null?' Start at '+mmss(i.card.start)+'.':''}`);i.laterPinged=true;changed=true}
+  });
+  if(changed)store.set('inbox',ib);
+}
+setInterval(tick,30000);
+
+/* ===== Routing ===== */
+function route(){
+  const h=location.hash;
+  try{if(h.startsWith('#c='))return receive(dec(h.slice(3)));if(h.startsWith('#r='))return applyReply(dec(h.slice(3)))}
+  catch{toast('That link looks broken.')}
+  show('compose');
+}
+window.addEventListener('hashchange',route);
+route();tick();
+</script>
+</body>
+</html>
